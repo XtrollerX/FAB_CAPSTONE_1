@@ -2,110 +2,110 @@
 
 ## 1. Introduction
 
-Diabetes affected about 537 million adults in 2021, and almost half did not know they had it (IDF, 2021). Untreated, it can lead to heart disease, kidney failure, blindness and amputations (WHO, 2024). Singapore declared a "War on Diabetes" in 2016 (MOH, 2016). Catching it early matters.
+Around 537 million adults had diabetes in 2021 and almost half of them did not know they had it (IDF, 2021). If it is not treated, it can lead to heart disease, kidney failure, blindness and amputations (WHO, 2024). In Singapore, MOH declared a "War on Diabetes" in 2016 (MOH, 2016), so catching it early is important.
 
-Doctors diagnose diabetes with blood tests (American Diabetes Association, 2024) and use simple risk questionnaires to decide who to test (Lindström & Tuomilehto, 2003). Machine learning can help by combining routine measurements, such as age, BMI and blood pressure, to flag high-risk patients for testing (Kavakiotis et al., 2017). It supports doctors; it does not replace them.
+Doctors diagnose diabetes using blood tests (American Diabetes Association, 2024), and they use simple risk questionnaires to decide who should get tested (Lindström & Tuomilehto, 2003). Machine learning can help by looking at routine measurements like age, BMI and blood pressure together and flagging patients who are high risk (Kavakiotis et al., 2017). The idea is to help doctors decide who to test, not to replace them.
 
 ## 2. Problem Characteristics
 
-This project predicts whether a patient has diabetes (positive or negative) from 1,000 patient records. The problem has four key traits:
+We are predicting whether a patient has diabetes (positive or negative) using 1,000 patient records. A few things to note about this problem:
 
-- **Binary classification:** there are only two possible outcomes.
-- **Tabular data:** each patient is one row with 7 features, such as age, BMI and glucose level. Tree-based models often perform best on this kind of data (Grinsztajn et al., 2022).
-- **Imbalanced classes:** only about 15% of patients are positive. Models tend to favour the larger class, so accuracy alone can be misleading (He & Garcia, 2009).
-- **Medical setting:** missing a diabetic patient (a false negative) is worse than a false alarm, so catching positive cases matters most.
+- It is a binary classification problem since there are only two outcomes.
+- The data is tabular, meaning each patient is one row with 7 features like age, BMI and glucose level. Tree based models usually do well on this type of data (Grinsztajn et al., 2022).
+- The classes are imbalanced. Only about 15% of patients are positive, so a model can lean towards the bigger class and accuracy alone can be misleading (He & Garcia, 2009).
+- It is a medical problem, so missing a diabetic patient (false negative) is worse than a false alarm (false positive). Catching the positive cases is the priority.
 
 ## 3. Data Preprocessing & Feature Engineering
 
-Models learn only as well as the data they are given, so the data must be cleaned and prepared first (Kuhn & Johnson, 2019). Common steps:
+A model is only as good as the data it learns from, so the data has to be cleaned and prepared first (Kuhn & Johnson, 2019). The usual steps are:
 
-- **Missing values:** remove the rows, or fill gaps with the mean, median or most common value.
-- **Outliers:** check extreme values. Keep them if they are realistic; fix or remove them if they are errors.
-- **Encoding:** models need numbers, not text. Categories with a natural order (e.g. never → always) can be numbered in order (ordinal encoding). Categories without an order are split into yes/no columns (one-hot encoding).
-- **Scaling:** put numeric features on a similar range. This matters for models like logistic regression and KNN, but not for tree-based models (Pedregosa et al., 2011).
-- **Feature selection:** keep features that help prediction and drop ones that add noise or repeat the same information.
-- **Avoid data leakage:** learn any preprocessing values (e.g. the mean used for scaling) from the training data only, so the test data stays unseen (Kaufman et al., 2012).
+- Missing values: either drop the rows or fill them in with the mean, median or most common value.
+- Outliers: look at the extreme values. If they are realistic we keep them, if they are errors we fix or remove them.
+- Encoding: models only take numbers, not text. If the categories have an order (e.g. never to always) we number them in that order, which is ordinal encoding. If there is no order we split them into yes/no columns, which is one hot encoding.
+- Scaling: put the numeric features on a similar range. Logistic regression and KNN need this but tree based models don't (Pedregosa et al., 2011).
+- Feature selection: keep the features that help with prediction and drop the ones that are just noise or repeat the same information.
+- Data leakage: any preprocessing values (e.g. the mean used for scaling) should be learnt from the training data only, so the test data stays unseen (Kaufman et al., 2012).
 
 ## 4. Handling Class Imbalance
 
-When one class is much smaller, a model can score high accuracy by simply ignoring it (He & Garcia, 2009). Common fixes:
+When one class is much smaller, a model can get high accuracy by just ignoring it (He & Garcia, 2009). Some common ways to fix this:
 
-- **Oversampling:** add more examples of the smaller class. Simply copying existing examples can make the model memorise them.
-- **SMOTE:** a smarter way to oversample. It picks a positive patient, finds similar positive patients nearby, and creates a new patient somewhere between them (Chawla et al., 2002). This gives the model new, realistic examples instead of copies.
-- **Undersampling:** remove some examples of the larger class. Easy, but throws away data.
-- **Combining over- and undersampling:** use SMOTE to add positive examples, then remove examples that sit on the border between the two classes and blur the boundary (Batista et al., 2004).
+- Oversampling adds more examples of the smaller class. If we just copy existing examples, the model might memorise them.
+- SMOTE is a better way to oversample. It takes a positive patient, finds other positive patients close to it, and creates a new patient somewhere in between (Chawla et al., 2002). So the model gets new examples instead of copies.
+- Undersampling removes some examples of the bigger class. It is easy to do but we lose data.
+- We can also combine both. Use SMOTE to add positive examples, then remove the examples sitting on the border between the two classes that make the boundary unclear (Batista et al., 2004).
 
-These fixes are not always needed. They can make a model's predicted probabilities less reliable, so results should be compared with and without them (van den Goorbergh et al., 2022). Any resampling must be applied to the training data only.
+These fixes are not always needed though. They can make the predicted probabilities less reliable, so we should compare results with and without them (van den Goorbergh et al., 2022). Resampling should only be done on the training data.
 
 ## 5. Model Architectures
 
-Common models for this kind of problem:
+These are some common models for this type of problem:
 
-- **Logistic Regression:** simple, fast and easy to explain, but it only captures simple, straight-line patterns.
-- **Decision Tree:** easy to understand and visualise, but it overfits easily.
-- **Random Forest:** combines many decision trees, which makes it accurate and stable (Breiman, 2001). It is slower and harder to explain.
-- **K-Nearest Neighbours (KNN):** predicts by looking at the most similar patients. It is simple, but needs scaled data and becomes slow on large datasets.
-- **Neural Network:** can learn very complex patterns, but needs a lot of data and is hard to explain.
+- Logistic regression is simple, fast and easy to explain, but it can only pick up straight line patterns.
+- Decision tree is easy to understand and visualise, but it overfits easily.
+- Random forest combines many decision trees, so it is more accurate and stable (Breiman, 2001). The downside is that it is slower and harder to explain.
+- KNN predicts by looking at the most similar patients. It is simple, but the data needs to be scaled and it gets slow on big datasets.
+- Neural networks can learn very complex patterns, but they need a lot of data and are hard to explain.
 
-Tree-based models such as random forest usually perform best on tabular data (data in a table) (Grinsztajn et al., 2022). However, in medical studies, complex models often do no better than logistic regression (Christodoulou et al., 2019). So logistic regression is a good starting point (baseline) to compare other models against.
+Tree based models like random forest usually do best on tabular data (Grinsztajn et al., 2022). However in medical studies, complex models often don't do any better than logistic regression (Christodoulou et al., 2019). So logistic regression makes a good baseline to compare the other models against.
 
 ## 6. Evaluation Metrics
 
-With imbalanced data, accuracy is misleading. If 85% of patients are negative, a model that always predicts "negative" scores 85% accuracy while missing every diabetic patient. Better metrics look at each type of mistake (Sokolova & Lapalme, 2009):
+Accuracy is misleading when the data is imbalanced. If 85% of patients are negative, a model that predicts "negative" every time gets 85% accuracy but misses every diabetic patient. So we need metrics that look at each type of mistake (Sokolova & Lapalme, 2009):
 
-- **Confusion matrix:** a count of correct and wrong predictions for each class. It shows true positives, true negatives, false positives and false negatives.
-- **Recall:** out of all patients who really have diabetes, how many the model caught. This is the most important metric here, because missing a diabetic patient is the worst mistake.
-- **Precision:** out of all patients the model flagged as diabetic, how many really are. Low precision means many false alarms.
-- **F1-score:** a single score that balances precision and recall.
-- **ROC-AUC:** how well the model ranks positive patients above negative ones, across all cut-offs. A score of 0.5 is random guessing; 1.0 is perfect.
+- Confusion matrix: shows the true positives, true negatives, false positives and false negatives.
+- Recall: out of everyone who actually has diabetes, how many the model caught. This is the most important one for us since missing a diabetic patient is the worst mistake.
+- Precision: out of everyone the model flagged as diabetic, how many actually are. Low precision means a lot of false alarms.
+- F1 score: one score that balances precision and recall.
+- ROC-AUC: how well the model ranks positive patients above negative ones across all cut offs. 0.5 is random guessing and 1.0 is perfect.
 
-For this project, recall and F1 should be the main metrics, supported by the confusion matrix.
+For this project recall and F1 will be the main metrics, together with the confusion matrix.
 
 ## 7. Validation & Tuning
 
-A model must be tested on data it has never seen, otherwise its scores will look better than they really are.
+The model has to be tested on data it has never seen, if not the scores will look better than they actually are.
 
-- **Stratified train/test split:** split the data into a training set and a test set (e.g. 80/20). "Stratified" keeps the same 85/15 class balance in both sets, so the test set still contains enough positive cases.
-- **Stratified k-fold cross-validation:** split the training data into k groups (often 5). Train on all but one group, check the score on the group left out, and repeat until every group has been left out once. Averaging the scores is more reliable than a single split (Kohavi, 1995).
-- **Hyperparameter tuning:** hyperparameters are model settings chosen before training, such as the number of trees in a random forest. Grid search tries every combination in a list. Random search tries random combinations and often finds equally good settings much faster (Bergstra & Bengio, 2012).
-- **Preventing data leakage:** scaling and resampling (e.g. SMOTE) must be done inside each cross-validation fold, on the training part only. Otherwise information from the validation set leaks into training and inflates the scores (Kaufman et al., 2012).
+- Stratified train/test split: split the data into a training set and a test set (e.g. 80/20). Stratified means both sets keep the same 85/15 class balance, so the test set still has enough positive cases.
+- Stratified k-fold cross validation: split the training data into k groups (usually 5), with each group having the same class balance. Train on all the groups except one, score on the one left out, and repeat until every group has been left out once. Taking the average is more reliable than just one split (Kohavi, 1995).
+- Hyperparameter tuning: hyperparameters are settings we choose before training, like the number of trees in a random forest. Grid search tries every combination, while random search tries random combinations and is usually much faster with similar results (Bergstra & Bengio, 2012).
+- Data leakage: scaling and resampling (e.g. SMOTE) have to be done inside each fold on the training part only. If not, information from the validation fold leaks into training and the scores get inflated (Kaufman et al., 2012).
 
-The test set should be used only once, at the very end, to report the final model's performance.
+The test set is only used once at the very end to report the final model's performance.
 
 ## 8. Interpretability
 
-In healthcare, doctors need to understand why a model made a prediction before they can trust it. For high-stakes decisions, simple models that can be explained are often preferred over "black box" models (Rudin, 2019).
+In healthcare, doctors need to understand why a model made a prediction before they can trust it. For high stakes decisions, simple models that can be explained are often preferred over "black box" models (Rudin, 2019).
 
-- **Model coefficients:** in logistic regression, each feature's coefficient shows how strongly, and in which direction, it affects the risk of diabetes.
-- **Feature importance:** tree-based models such as random forest show which features they relied on most (Breiman, 2001).
+- Coefficients: in logistic regression, each feature's coefficient shows how strongly it affects the risk of diabetes and in which direction.
+- Feature importance: tree based models like random forest show which features they relied on the most (Breiman, 2001).
 
-Explanations are also a sanity check. If a model relies on features in a way that does not make medical sense, it may have learned a problem in the data rather than a real pattern.
+This is also a good sanity check. If the model uses a feature in a way that doesn't make medical sense, it might have learnt a problem in the data instead of a real pattern.
 
 ## 9. Summary & Chosen Methodology
 
-Based on this review, the project will follow this plan:
+Based on the review, this is the plan:
 
-- **Preprocessing:** check missing values and outliers, encode physical activity in its natural order, encode yes/no columns as 1/0, and scale numeric features for KNN and logistic regression.
-- **Data split:** a stratified 80/20 train/test split, keeping the test set aside until the very end.
-- **Class imbalance:** compare results with and without SMOTE, applied inside a pipeline so it only touches training data.
-- **Models:** logistic regression as the baseline, then decision tree, random forest and KNN as candidates. The literature suggests tree-based models may perform well, but the final choice will be based on results, not assumptions.
-- **Model selection:** compare all models with stratified 5-fold cross-validation and tune each one with grid or random search. Pick the model with the best recall and F1. If two models score similarly, choose the simpler one that is easier to explain.
-- **Final evaluation:** refit the chosen model on all training data and report recall, precision, F1, ROC-AUC and the confusion matrix on the test set.
-- **Interpretability:** check the chosen model's coefficients or feature importance to make sure its predictions make medical sense.
+- Preprocessing: check missing values and outliers, encode physical activity in its natural order, encode the yes/no columns as 1/0, and scale the numeric features for KNN and logistic regression.
+- Data split: stratified 80/20 train/test split, and keep the test set aside until the end.
+- Class imbalance: compare results with and without SMOTE, done inside a pipeline so it only touches the training data.
+- Models: logistic regression as the baseline, then decision tree, random forest and KNN as the candidates. The literature says tree based models might do well, but we will choose based on the results.
+- Model selection: compare all the models using stratified 5-fold cross validation and tune each one with grid or random search. Pick the one with the best recall and F1. If two models are close, go with the simpler one that is easier to explain.
+- Final evaluation: retrain the chosen model on all the training data, then report recall, precision, F1, ROC-AUC and the confusion matrix on the test set.
+- Interpretability: check the coefficients or feature importance to make sure the predictions make medical sense.
 
 ## 10. EDA Findings
 
-The full analysis is in `eda.ipynb`. Key findings:
+The full analysis is in `eda.ipynb`. The main findings are:
 
-- **Data quality:** 1,000 patients and 8 columns, with no missing values, no duplicates and no invalid categories.
-- **Distributions:** all numeric features are close to symmetric (skew under 0.5), so no transformation is needed.
-- **Outliers:** each numeric feature has 5–12 outliers, but all are medically realistic values (e.g. age 95, BMI 54), so they are kept.
-- **Class imbalance:** 85% negative and 15% positive, confirming the need for a stratified split and recall/F1 as the main metrics.
-- **Reversed patterns:** positive patients have *lower* average glucose, BMI, blood pressure, cholesterol and age than negative patients. All 92 patients with fasting glucose of 126 or above are labelled negative, which contradicts the clinical diagnostic cutoff (American Diabetes Association, 2024).
-- **Categorical features:** family history behaves as expected (diabetes rate 24.5% with vs 8.7% without). Physical activity shows no steady trend.
-- **Correlation:** Pearson correlation was used, as the pairplot shows linear relationships. Fasting glucose has the strongest link to diagnosis (−0.54). No pair of features exceeds 0.8, so there is no multicollinearity.
+- Data quality: there are 1,000 patients and 8 columns, with no missing values, no duplicates and no invalid categories.
+- Distributions: all the numeric features are close to symmetric (skew under 0.5), so no transformation is needed.
+- Outliers: each numeric feature has 5 to 12 outliers, but they are all realistic values (e.g. age 95, BMI 54), so we keep them.
+- Class imbalance: 85% negative and 15% positive, which is why we need a stratified split and recall/F1 as the main metrics.
+- Reversed patterns: the positive patients actually have lower average glucose, BMI, blood pressure, cholesterol and age than the negative patients. All 92 patients with fasting glucose of 126 and above are labelled negative, which goes against the clinical cutoff for diabetes (American Diabetes Association, 2024).
+- Categorical features: family history makes sense (24.5% diabetes rate with family history vs 8.7% without). Physical activity doesn't show any clear trend.
+- Correlation: we used Pearson correlation since the pairplot shows linear relationships. Fasting glucose has the strongest link to diagnosis (-0.54). No pair of features goes above 0.8, so there is no multicollinearity.
 
-**What this means:** because family history behaves normally while the numeric features are reversed, the dataset is likely synthetic rather than simply mislabelled. Models trained on it will learn these reversed patterns, so results describe this dataset rather than real-world diabetes. This could be flagged to the mentor.
+Since family history behaves normally but the numeric features are all reversed, the dataset is most likely synthetic rather than just mislabelled. Any model trained on it will learn these reversed patterns, so the results only describe this dataset and not real world diabetes. This could be flagged to the mentor.
 
 ## References
 
