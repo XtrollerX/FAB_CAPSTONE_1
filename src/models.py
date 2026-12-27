@@ -17,7 +17,8 @@ BASELINE_MODELS = {
 }
 
 # Recall and F1 are the main metrics, the rest are for context
-METRICS = ["accuracy", "precision", "recall", "f1", "roc_auc"]
+# average_precision is PR-AUC: like ROC-AUC but focused on the diabetic patients, which suits imbalanced data
+METRICS = ["accuracy", "precision", "recall", "f1", "roc_auc", "average_precision"]
 
 # 5 folds, keeping the 85/15 balance. Every model is tested on the same folds, so the comparison is fair
 CV = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)

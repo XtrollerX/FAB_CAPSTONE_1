@@ -1,5 +1,5 @@
-model,accuracy,precision,recall,f1,roc_auc
-dummy,0.850,0.000,0.000,0.000,0.500
-logistic regression,0.879,0.584,0.917,0.703,0.967
-random forest,0.916,0.697,0.817,0.745,0.962
-knn,0.903,0.714,0.600,0.644,0.918
+model,accuracy,precision,recall,f1,roc_auc,average_precision
+dummy,0.850,0.000,0.000,0.000,0.500,0.150
+logistic regression,0.879,0.584,0.917,0.703,0.967,0.867
+random forest,0.916,0.697,0.817,0.745,0.962,0.826
+knn,0.903,0.714,0.600,0.644,0.918,0.685

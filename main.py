@@ -1,9 +1,10 @@
 from src import preprocessing as preprocess, feature_engineering as fe, models,advanced_models, model_optimization
 from pathlib import Path
 
-# Running this file creates 4 result files, so the scores can be checked without running the code:
+# Running this file creates 5 result files, so the scores can be checked without running the code:
 # model_comparison.csv: scores of the dummy, baseline and advanced models before tuning
 # overfitting_check.csv: training vs validation f2 of each model, before and after tuning
+# cutoff_comparison.csv: patients caught, missed and falsely flagged when the cutoff for "positive" changes
 # tuned_model_comparison.csv: scores of the tuned models, and how stable they are on new folds
 # final_test_results.csv: scores of the final model (logistic regression) on the test set
 
@@ -138,6 +139,14 @@ tuned_results.join(stability).to_csv(
 
 
 
+# Compare different cutoffs for logistic regression (training data only)
+cutoffs = model_optimization.compare_cutoffs(tuned_models["logistic regression"], X_train, y_train)
+print(cutoffs)
+cutoffs.to_csv(Path(__file__).parent / "cutoff_comparison.csv", index_label="cutoff")
+# Lowering the cutoff from 0.5 to 0.3 catches 6 more patients (misses 4 instead of 10), but gives 32 more false alarms (119 instead of 87).
+# We keep 0.5 as the default, but a hospital that can afford more follow up tests could use a lower one.
+
+
 # Tuning results (training data only):
 # Logistic regression: C=1 was already the best setting, so nothing changed. The gap is only 0.017, so it is not overfitting.
 # Random forest: it was overfitting (gap 0.211). Limiting max_depth to 10 and min_samples_leaf to 5 halved the gap to 0.109
@@ -145,7 +154,8 @@ tuned_results.join(stability).to_csv(
 # KNN: f2 went from 0.615 to 0.641, still far below the others, so it is the weakest model.
 # Its training score of 1.0 is because with distance weights, each patient counts itself as the closest match.
 # Final choice: logistic regression. On new folds it is tied with the tuned random forest (f2 0.808 vs 0.803),
-# so we pick the simpler one. It also misses fewer patients (10 vs 14) and has the smallest overfitting gap (0.017).
+# so we pick the simpler one. It also misses fewer patients (10 vs 14), has the smallest overfitting gap (0.017)
+# and the best PR-AUC (0.867 vs 0.836).
 final_scores, final_matrix = model_optimization.evaluate_final_model(
     tuned_models["logistic regression"], X_train, y_train, X_test, y_test)
 print("\nFinal model on the test set:")

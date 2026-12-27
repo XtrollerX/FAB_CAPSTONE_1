@@ -4,7 +4,7 @@ Checks the models for overfitting, tunes their settings, and tests the final mod
 import pandas as pd
 from sklearn.metrics import (accuracy_score, confusion_matrix, f1_score, fbeta_score,
                              make_scorer, precision_score, recall_score, roc_auc_score)
-from sklearn.model_selection import cross_validate, GridSearchCV, RepeatedStratifiedKFold
+from sklearn.model_selection import cross_val_predict, cross_validate, GridSearchCV, RepeatedStratifiedKFold
 from src.models import CV, build_pipeline
 
 # F2 balances recall and precision, but counts recall as more important, since missing a patient is worse than a false alarm
@@ -21,7 +21,9 @@ PARAM_GRIDS = {
     "logistic regression": {"model__C": [0.01, 0.1, 1, 10, 100]},
     # Limit how deep the trees grow and how few patients a final group can have, to reduce overfitting
     "random forest": {"model__max_depth": [3, 5, 10, None], "model__min_samples_leaf": [1, 5, 10]},
-    # How many similar patients to look at, and whether the closer ones count more
+    # How many similar patients to look at, and whether the closer ones count more.
+    # "distance" always gives a perfect training score, because each patient is its own closest match, so the gap looks worse
+    # than it is. We keep it because we choose settings by validation f2, and it scored slightly higher there
     "knn": {"model__n_neighbors": [3, 5, 7, 9, 11, 15, 21], "model__weights": ["uniform", "distance"]},
 }
 
@@ -111,3 +113,21 @@ def evaluate_final_model(model, X_train, y_train, X_test, y_test):
                           index=["actual negative", "actual positive"],
                           columns=["predicted negative", "predicted positive"])
     return scores.round(3), matrix
+
+
+def compare_cutoffs(model, X_train, y_train, cutoffs=(0.3, 0.4, 0.5, 0.6, 0.7)):
+    """
+    Shows how many patients are caught, missed or falsely flagged when the cutoff for "positive" changes.
+
+    Input:  model, the model to check
+            X_train, y_train, the raw training data and answers
+            cutoffs, the probabilities from which a patient is flagged. 0.5 is the default for predict()
+    Output: a table with one row per cutoff
+    """
+    # Probability of being positive, from a model that did not train on that patient
+    probabilities = cross_val_predict(build_pipeline(model), X_train, y_train, cv=CV, method="predict_proba")[:, 1]
+    results = {}
+    for cutoff in cutoffs:
+        tn, fp, fn, tp = confusion_matrix(y_train, probabilities >= cutoff).ravel()
+        results[cutoff] = {"caught": tp, "missed": fn, "false_alarms": fp}
+    return pd.DataFrame(results).T
