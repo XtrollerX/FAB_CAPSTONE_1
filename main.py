@@ -1,4 +1,4 @@
-from src import preprocessing as preprocess, feature_engineering as fe, models,advanced_models
+from src import preprocessing as preprocess, feature_engineering as fe, models,advanced_models, model_optimization
 from pathlib import Path
 
 
@@ -30,8 +30,8 @@ X_test_ready = preprocessor.transform(X_test)
 
 # My first attempt to find out which feature is important.
 feature_names = [name.split("__")[1] for name in preprocessor.get_feature_names_out()]
-# print("Feature rankings:")
-# print(fe.rank_features(X_train_ready, y_train, feature_names))
+print("Feature rankings:")
+print(fe.rank_features(X_train_ready, y_train, feature_names))
 
 # Results: risk_count clearly improved random forest (recall 0.775 -> 0.817, f1 0.707 -> 0.745) and is based on medical cutoffs, so it is kept.
 # bmi_x_glucose gave mixed results (tiny gain on logistic regression, small loss on random forest) and has no clear medical meaning, so it is dropped.
@@ -88,3 +88,66 @@ for name, model in advanced_models.ADVANCED_MODELS.items():
 # Conclusion: logistic regression is still the best choice, because missing a patient is worse than a false alarm.
 # Random forest is second, it is the better choice if reducing false alarms matters more.
 # Note: these models use mostly default settings, tuning them could change the results.
+
+
+
+# The models to tune. The dummy is left out because it has nothing to tune
+models_to_tune = {"logistic regression": models.BASELINE_MODELS["logistic regression"], **advanced_models.ADVANCED_MODELS}
+
+# Check for overfitting before tuning
+before = model_optimization.check_overfitting(X_train, y_train, models_to_tune)
+print(before)
+
+
+# Tune each model on the training data only
+tuned_models = model_optimization.tune_models(X_train, y_train, models_to_tune)
+
+
+# Check for overfitting again after tuning
+after = model_optimization.check_overfitting(X_train, y_train, tuned_models)
+print(after)
+# Save before and after side by side
+before.join(after, lsuffix="_before", rsuffix="_after").to_csv(
+    Path(__file__).parent / "overfitting_check.csv", index_label="model", float_format="%.3f")
+
+
+# Compare the tuned models on all metrics
+tuned_results = models.evaluate_models(X_train, y_train, tuned_models)
+print(tuned_results)
+
+# Count the missed patients and false alarms of each tuned model
+for name, model in tuned_models.items():
+    print(f"\n{name} (tuned) confusion matrix:")
+    print(models.get_confusion_matrix(model, X_train, y_train))
+
+# Check that the tuned scores hold up on new folds
+stability = model_optimization.check_stability(X_train, y_train, tuned_models)
+print(stability)
+# Save the tuned scores and the stability check in one table
+tuned_results.join(stability).to_csv(
+    Path(__file__).parent / "tuned_model_comparison.csv", index_label="model", float_format="%.3f")
+
+
+
+
+
+
+# Tuning results (training data only):
+# Logistic regression: C=1 was already the best setting, so nothing changed. The gap is only 0.017, so it is not overfitting.
+# Random forest: it was overfitting (gap 0.211). Limiting max_depth to 10 and min_samples_leaf to 5 halved the gap to 0.109
+# and raised f2 from 0.784 to 0.805. It now misses 14 patients instead of 22.
+# KNN: f2 went from 0.615 to 0.641, still far below the others, so it is the weakest model.
+# Its training score of 1.0 is because with distance weights, each patient counts itself as the closest match.
+# Final choice: logistic regression. On new folds it is tied with the tuned random forest (f2 0.808 vs 0.803),
+# so we pick the simpler one. It also misses fewer patients (10 vs 14) and has the smallest overfitting gap (0.017).
+final_scores, final_matrix = model_optimization.evaluate_final_model(
+    tuned_models["logistic regression"], X_train, y_train, X_test, y_test)
+print("\nFinal model on the test set:")
+print(final_scores)
+print(final_matrix)
+final_scores.to_csv(Path(__file__).parent / "final_test_results.csv", index_label="metric", float_format="%.3f")
+
+
+# Test results: recall 0.867, f1 0.703, f2 0.793. It caught 26 of the 30 diabetic patients, with 18 false alarms.
+# This is close to the cross-validation scores (f2 0.813), so the model also works on patients it has not seen.
+# Recall is a bit lower than 0.917, but with only 30 diabetic patients, one missed patient changes it by about 3%.

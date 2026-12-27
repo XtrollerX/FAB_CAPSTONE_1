@@ -1,0 +1,4 @@
+model,train_f2_before,validation_f2_before,gap_before,train_f2_after,validation_f2_after,gap_after
+logistic regression,0.830,0.813,0.017,0.830,0.813,0.017
+random forest,0.996,0.784,0.211,0.913,0.805,0.109
+knn,0.747,0.615,0.132,1.000,0.641,0.359
