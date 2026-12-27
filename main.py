@@ -1,6 +1,12 @@
 from src import preprocessing as preprocess, feature_engineering as fe, models,advanced_models, model_optimization
 from pathlib import Path
 
+# Running this file creates 4 result files, so the scores can be checked without running the code:
+# model_comparison.csv: scores of the dummy, baseline and advanced models before tuning
+# overfitting_check.csv: training vs validation f2 of each model, before and after tuning
+# tuned_model_comparison.csv: scores of the tuned models, and how stable they are on new folds
+# final_test_results.csv: scores of the final model (logistic regression) on the test set
+
 
 df = preprocess.load_data('Patient.csv')
 
@@ -145,6 +151,7 @@ final_scores, final_matrix = model_optimization.evaluate_final_model(
 print("\nFinal model on the test set:")
 print(final_scores)
 print(final_matrix)
+# Save the final test scores
 final_scores.to_csv(Path(__file__).parent / "final_test_results.csv", index_label="metric", float_format="%.3f")
 
 
