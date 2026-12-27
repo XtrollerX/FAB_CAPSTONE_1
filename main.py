@@ -1,4 +1,4 @@
-from src import preprocessing as preprocess, feature_engineering as fe
+from src import preprocessing as preprocess, feature_engineering as fe, models
 
 
 df = preprocess.load_data('Patient.csv')
@@ -29,8 +29,8 @@ X_test_ready = preprocessor.transform(X_test)
 
 # My first attempt to find out which feature is important.
 feature_names = [name.split("__")[1] for name in preprocessor.get_feature_names_out()]
-print("Feature rankings:")
-print(fe.rank_features(X_train_ready, y_train, feature_names))
+# print("Feature rankings:")
+# print(fe.rank_features(X_train_ready, y_train, feature_names))
 
 # Results: risk_count clearly improved random forest (recall 0.775 -> 0.817, f1 0.707 -> 0.745) and is based on medical cutoffs, so it is kept.
 # bmi_x_glucose gave mixed results (tiny gain on logistic regression, small loss on random forest) and has no clear medical meaning, so it is dropped.
@@ -46,4 +46,21 @@ preprocessor = preprocess.build_preprocessor(fe.SELECTED_NUM_COLS)
 # Apply the selected features to the training and test data, ready for modelling
 X_train_final = preprocessor.fit_transform(X_train)
 X_test_final = preprocessor.transform(X_test)
-print("Final shapes:", X_train_final.shape, X_test_final.shape)
+# print("Final shapes:", X_train_final.shape, X_test_final.shape)
+
+
+
+# Baseline models: dummy (minimum score) vs logistic regression (the score to beat)
+print(models.evaluate_models(X_train, y_train))
+
+# Count the missed patients and false alarms of the baseline
+print(models.get_confusion_matrix(models.BASELINE_MODELS["logistic regression"], X_train, y_train))
+
+
+# Baseline results (5-fold cross-validation on the training data):
+# Dummy: does not look at the features, it predicts negative for everyone. It gets 85% accuracy only because 85% of patients
+# are negative, but its recall is 0, so it misses all 120 diabetic patients.
+# Logistic regression: learns from the 8 features. Its accuracy is only slightly higher (87.9%), but its recall is 0.917,
+# so it misses only 10 of the 120 diabetic patients. The cost is 87 false alarms, while the dummy has none.
+# This shows accuracy is misleading for our data, and that the features do help to find diabetic patients.
+# The next models have to beat logistic regression: recall 0.917 and f1 0.703, mainly by improving precision (0.584).

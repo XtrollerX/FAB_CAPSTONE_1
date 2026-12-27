@@ -107,6 +107,18 @@ The full analysis is in `eda.ipynb`. The main findings are:
 
 Since family history behaves normally but the numeric features are all reversed, the dataset is most likely synthetic rather than just mislabelled. Any model trained on it will learn these reversed patterns, so the results only describe this dataset and not real world diabetes. This could be flagged to the mentor.
 
+
+
+## Baseline Results
+
+We compared two models using stratified 5-fold cross validation on the training data.
+
+The dummy model does not look at the features at all, it just predicts negative for everyone. It gets 85% accuracy because 85% of the patients are negative, but its recall is 0, so it misses all 120 diabetic patients. It is only there as the minimum score to beat.
+
+Logistic regression is our real baseline, and it learns from the 8 features. Its accuracy is only slightly higher at 87.9%, but its recall is 0.917, so it catches 110 of the 120 diabetic patients and misses 10. The cost is 87 false alarms, while the dummy has none since it never flags anyone.
+
+The two models look similar on accuracy but are very different on recall, which shows why accuracy is misleading for our data. The next models need to beat logistic regression, with a recall of 0.917 and an F1 of 0.703, mainly by reducing the false alarms. The test set has not been used yet, we are saving it for the final evaluation.
+
 ## References
 
 - American Diabetes Association. (2024). 2. Diagnosis and classification of diabetes: Standards of Care in Diabetes—2024. *Diabetes Care, 47*(Suppl. 1), S20–S42.
