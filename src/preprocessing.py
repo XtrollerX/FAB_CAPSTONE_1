@@ -47,13 +47,13 @@ def split_data(df):
 
 # We provide 3 lists of numerlcal, categorical and cat order. For the categorical  features, we will use ordinal encoding based on the order provided in the CAT_ORDER list. For the numerical features, 
 # we will fill missing values with the median and scale them using standard scaling. For the categorical features, we will fill missing values with the most frequent value and encode them using ordinal encoding.
-NUM_COLS = ["age", "bmi", "blood_pressure", "fasting_glucose_level", "cholesterol_level"]
+NUM_COLS = ["age", "bmi", "blood_pressure", "fasting_glucose_level", "cholesterol_level", "risk_count"]
 CAT_COLS = ["physical_activity_frequency", "family_history_of_diabetes"]
 CAT_ORDER = [["never", "rarely", "sometimes", "often", "always"], ["no", "yes"]]
 
 
 # Fill missing values, scale the numeric features and encode the categorical ones
-def build_preprocessor():
+def build_preprocessor(num_cols=NUM_COLS):
     # For numerical features, we fill missing numerical values with the median, we then scale with standardization
     numeric_steps = Pipeline([
         # Median is not affected by outliers (EDA found 5-12 per feature)
@@ -72,6 +72,6 @@ def build_preprocessor():
 
     # We use ColumnTransformer to apply the numeric and categorical pipelines to the respective columns in the dataset.
     return ColumnTransformer([
-        ("numeric", numeric_steps, NUM_COLS),
+         ("numeric", numeric_steps, num_cols),
         ("categorical", categorical_steps, CAT_COLS),
     ])
