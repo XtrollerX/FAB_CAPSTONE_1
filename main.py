@@ -37,3 +37,13 @@ print(fe.rank_features(X_train_ready, y_train, feature_names))
 # Final features: the 7 originals + risk_count.
 fe.compare_feature_sets(X_train, y_train)
 
+# Validating both transformed datasets, for testing and training data
+fe.validate_features(X_train_ready, feature_names) 
+fe.validate_features(X_test_ready, feature_names)
+
+# The selected features
+preprocessor = preprocess.build_preprocessor(fe.SELECTED_NUM_COLS)   
+# Apply the selected features to the training and test data, ready for modelling
+X_train_final = preprocessor.fit_transform(X_train)
+X_test_final = preprocessor.transform(X_test)
+print("Final shapes:", X_train_final.shape, X_test_final.shape)

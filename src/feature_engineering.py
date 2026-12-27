@@ -4,6 +4,7 @@ from sklearn.linear_model import LogisticRegression                         # se
 from sklearn.model_selection import StratifiedKFold, cross_validate         # tools for cross-validation
 from sklearn.pipeline import Pipeline                                       # chain preprocessing + model
 from src.preprocessing import build_preprocessor                            # reuse my Sprint 3 preprocessor
+import numpy as np # validating the transformed data
 
 
 # Medical "at risk" cutoffs (ADA for glucose, WHO for BMI), basically values that would classify a patient as at risk of diabetes
@@ -30,7 +31,14 @@ FEATURE_SETS = {
 # For risk_count, Doctors use standard cutoffs to flag a patient as "at risk".
 # For bmi x glucose, the EDA feedback suggested testing an interaction between bmi and glucose (our two strongest features), so we created it as an experiment.
 def add_features(df):
+    """
+    Adds the two new features, risk_count and bmi_x_glucose.
+
+    Input:  df, the cleaned patient data
+    Output: a copy of df with 2 extra columns
+"""
     df = df.copy()
+
 
     # Count of medical risk factors (0-5). Note: in this dataset a higher count
     # is linked to LOWER diabetes rates, matching the reversed patterns in EDA.
@@ -40,8 +48,10 @@ def add_features(df):
 
     # Interaction between BMI and glucose (suggested in EDA feedback), it is only used for testing and not the final features
     df["bmi_x_glucose"] = df["bmi"] * df["fasting_glucose_level"]
-
     return df
+
+
+
 
 
 # Rank features by how much a random forest relies on them (training data only). 
@@ -49,10 +59,21 @@ def add_features(df):
 # Which could be bias since binary categories will have a low score
 # This was my first attempt to find out which feature is important. (only using training data to avoid data leakage)
 def rank_features(X_train, y_train, feature_names):
+    """
+    Ranks features by how much a random forest used them.
+
+    Input:  X_train, the preprocessed training data (numbers only)
+            y_train, the answers (0 or 1)
+            feature_names, the column names in the same order as X_train
+    Output: the features and their scores, highest first
+    """
     model = RandomForestClassifier(n_estimators=300, random_state=42, class_weight="balanced")
     model.fit(X_train, y_train)
     importance = pd.Series(model.feature_importances_, index=feature_names)
     return importance.sort_values(ascending=False)
+
+
+
 
 
 # Compare feature sets with 5-fold cross-validation on the training data only
@@ -61,6 +82,13 @@ def rank_features(X_train, y_train, feature_names):
 # We use metrics such as recall and f1 score to evaluate the performance of the added features.
 # We use 2 different models because they learn differently, and the final model is not chosen yet, so we check that a feature helps more than one model
 def compare_feature_sets(X_train, y_train):
+    """
+    Tests each feature set with 5-fold cross-validation on 2 models.
+
+    Input:  X_train, the raw training data (not preprocessed yet)
+            y_train, the answers (0 or 1)
+    Output: prints recall and F1 for each feature set, returns nothing
+    """
     # Split training data into 5 parts, keeping the 85/15 balance in each part
     cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
 
@@ -82,3 +110,25 @@ def compare_feature_sets(X_train, y_train):
             print(f"{model_name} | {set_name}: recall {scores['test_recall'].mean():.3f}, "
                   f"f1 {scores['test_f1'].mean():.3f}")
 
+
+
+# Check the preprocessed data is clean before it goes into a model
+def validate_features(X_ready, feature_names):
+    """
+    Checks the quality of the preprocessed data.
+
+    Input:  X_ready, the preprocessed data (numbers only)
+            feature_names, the column names in the same order as X_ready
+    Output: prints the checks, returns nothing
+    """
+    data = pd.DataFrame(X_ready, columns=feature_names)     # put the column names back
+    print("Shape:", data.shape)                             # rows, columns
+    print("Missing values:", data.isna().sum().sum())       # should be 0
+    print("Infinite values:", np.isinf(data).sum().sum())   # should be 0
+    print("Lowest variance:", data.var().min().round(3))    # 0 means a column never changes
+    print("Correlation with risk_count:")                   # close to 1 means it repeats another feature
+    print(data.corr()["risk_count"].drop("risk_count").round(2))
+
+
+# Final choice based on compare_feature_sets: keep risk_count, drop bmi_x_glucose
+SELECTED_NUM_COLS = FEATURE_SETS["+ risk_count"]
