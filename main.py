@@ -1,4 +1,5 @@
 from src import preprocessing as preprocess, feature_engineering as fe, models,advanced_models
+from pathlib import Path
 
 
 df = preprocess.load_data('Patient.csv')
@@ -68,8 +69,10 @@ print(models.get_confusion_matrix(models.BASELINE_MODELS["logistic regression"],
 
 # Compare the baselines with the 2 advanced models, using the same folds and metrics
 all_models = {**models.BASELINE_MODELS, **advanced_models.ADVANCED_MODELS}
-print(models.evaluate_models(X_train, y_train, all_models))
-
+results = models.evaluate_models(X_train, y_train, all_models)
+print(results)
+# Save next to main.py, so others can see the scores without running the code
+results.to_csv(Path(__file__).parent / "model_comparison.csv", index_label="model", float_format="%.3f")
 
 # Count the missed patients and false alarms of each advanced model
 for name, model in advanced_models.ADVANCED_MODELS.items():

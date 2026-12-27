@@ -119,6 +119,15 @@ Logistic regression is our real baseline, and it learns from the 8 features. Its
 
 The two models look similar on accuracy but are very different on recall, which shows why accuracy is misleading for our data. The next models need to beat logistic regression, with a recall of 0.917 and an F1 of 0.703, mainly by reducing the false alarms. The test set has not been used yet, we are saving it for the final evaluation.
 
+
+## Model Comparison
+
+We compared logistic regression with two models that work differently, using the same 5 folds and metrics. Random forest lets 300 decision trees vote, and KNN copies the majority of the 5 most similar patients.
+
+Logistic regression has the best recall at 0.917. It misses 10 out of 120 diabetic patients but gives 87 false alarms. Random forest has the best F1 at 0.745 with only 45 false alarms, but it misses 22 patients. KNN has the fewest false alarms at 30, but it misses 48 patients, so it is the weakest choice for us.
+
+We chose logistic regression, since missing a patient is worse than a false alarm. It is also easier to explain to doctors. The models have not been tuned yet, so this could change. The full scores are in `model_comparison.csv`.
+
 ## References
 
 - American Diabetes Association. (2024). 2. Diagnosis and classification of diabetes: Standards of Care in Diabetes—2024. *Diabetes Care, 47*(Suppl. 1), S20–S42.
