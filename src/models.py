@@ -34,16 +34,18 @@ def build_pipeline(model):
 
 
 # Logistic regression is the baseline because it is simple, fast and easy to explain, and in medical studies
-def evaluate_models(X_train, y_train):
+def evaluate_models(X_train, y_train, model_set=BASELINE_MODELS):
     """
     Scores each baseline model with 5-fold cross-validation.
 
     Input:  X_train, the raw training data (the pipeline preprocesses it)
-            y_train, the answers (0 or 1)
+            y_train, the answers (0 or 1), model_set, the models to score (the baselines if nothing is given)
     Output: a table with one row per model and one column per metric
+        
+
     """
     results = {}
-    for name, model in BASELINE_MODELS.items():
+    for name, model in model_set.items():
         # Train on 4 parts, test on the 5th, repeat 5 times
         scores = cross_validate(build_pipeline(model), X_train, y_train, cv=CV, scoring=METRICS)
         # Average the 5 scores for each metric

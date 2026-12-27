@@ -1,4 +1,4 @@
-from src import preprocessing as preprocess, feature_engineering as fe, models
+from src import preprocessing as preprocess, feature_engineering as fe, models,advanced_models
 
 
 df = preprocess.load_data('Patient.csv')
@@ -64,3 +64,24 @@ print(models.get_confusion_matrix(models.BASELINE_MODELS["logistic regression"],
 # so it misses only 10 of the 120 diabetic patients. The cost is 87 false alarms, while the dummy has none.
 # This shows accuracy is misleading for our data, and that the features do help to find diabetic patients.
 # The next models have to beat logistic regression: recall 0.917 and f1 0.703, mainly by improving precision (0.584).
+
+
+# Compare the baselines with the 2 advanced models, using the same folds and metrics
+all_models = {**models.BASELINE_MODELS, **advanced_models.ADVANCED_MODELS}
+print(models.evaluate_models(X_train, y_train, all_models))
+
+
+# Count the missed patients and false alarms of each advanced model
+for name, model in advanced_models.ADVANCED_MODELS.items():
+    print(name)
+    print(models.get_confusion_matrix(model, X_train, y_train))
+
+
+# Model comparison (5-fold cross-validation on the training data):
+# Logistic regression: recall 0.917, f1 0.703. It adds up weighted features. It misses only 10 of the 120 diabetic patients,but gives the most false alarms (87).
+# Random forest: recall 0.817, f1 0.745. It lets 300 decision trees vote. It has the best f1 and only 45 false alarms, but it misses 22 patients.
+# KNN: recall 0.600, f1 0.644. It copies the 5 most similar patients. It has the fewest false alarms (30), but misses 48 patients.
+# KNN has no class_weight, and most neighbours are negative, so it leans towards predicting negative.
+# Conclusion: logistic regression is still the best choice, because missing a patient is worse than a false alarm.
+# Random forest is second, it is the better choice if reducing false alarms matters more.
+# Note: these models use mostly default settings, tuning them could change the results.
