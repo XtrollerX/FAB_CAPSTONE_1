@@ -1,3 +1,4 @@
+"""Creates the new features and tests which ones are worth keeping."""
 import pandas as pd
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression                         # second model to test with

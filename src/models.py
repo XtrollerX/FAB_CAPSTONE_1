@@ -1,3 +1,4 @@
+"""The baseline models, and the functions used to score any model."""
 from sklearn.dummy import DummyClassifier                    # the "always guess negative" model
 from sklearn.linear_model import LogisticRegression          # the real baseline
 from sklearn.pipeline import Pipeline                        # joins preprocessing + model

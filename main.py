@@ -1,5 +1,6 @@
-from src import preprocessing as preprocess, feature_engineering as fe, models,advanced_models, model_optimization
+from src import preprocessing as preprocess, feature_engineering as fe, models,advanced_models, model_optimization, predict
 from pathlib import Path
+import pandas as pd
 
 # Running this file creates 5 result files, so the scores can be checked without running the code:
 # model_comparison.csv: scores of the dummy, baseline and advanced models before tuning
@@ -7,6 +8,7 @@ from pathlib import Path
 # cutoff_comparison.csv: patients caught, missed and falsely flagged when the cutoff for "positive" changes
 # tuned_model_comparison.csv: scores of the tuned models, and how stable they are on new folds
 # final_test_results.csv: scores of the final model (logistic regression) on the test set
+# It also saves the final model as diabetes_model.joblib, so new patients can be predicted without training again
 
 
 df = preprocess.load_data('Patient.csv')
@@ -168,3 +170,20 @@ final_scores.to_csv(Path(__file__).parent / "final_test_results.csv", index_labe
 # Test results: recall 0.867, f1 0.703, f2 0.793. It caught 26 of the 30 diabetic patients, with 18 false alarms.
 # This is close to the cross-validation scores (f2 0.813), so the model also works on patients it has not seen.
 # Recall is a bit lower than 0.917, but with only 30 diabetic patients, one missed patient changes it by about 3%.
+
+
+# Save the final model, so it can be used without training it again
+predict.save_model(tuned_models["logistic regression"], X_train, y_train)
+
+# Example: predict 2 made up patients. They are the same except for their glucose level
+new_patients = pd.DataFrame({
+    "age": [50, 50],
+    "bmi": [27, 27],
+    "blood_pressure": [125, 125],
+    "fasting_glucose_level": [75, 130],
+    "cholesterol_level": [200, 200],
+    "physical_activity_frequency": ["sometimes", "sometimes"],
+    "family_history_of_diabetes": ["yes", "yes"],
+})
+print("\nExample predictions:")
+print(predict.predict_patients(new_patients))

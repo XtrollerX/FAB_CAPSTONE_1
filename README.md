@@ -1,3 +1,36 @@
+# Diabetes Prediction
+
+This project predicts whether a patient has diabetes (positive or negative) from 7 measurements, using 1,000 patient records. The final model is logistic regression. On 200 patients it had never seen, it caught 26 of the 30 diabetic patients and gave 18 false alarms.
+
+The model should not be used on real patients. The patterns in the dataset are reversed, for example the diabetic patients have lower glucose on average, which is the opposite of real life.
+
+## How to Run
+
+Put `Patient.csv` next to the project folder, not inside it. Then run these from the folder that contains both:
+
+```
+pip install -r FAB_CAPSTONE_1/requirements.txt
+python FAB_CAPSTONE_1/main.py
+```
+
+It takes about a minute. The full steps, including how to predict new patients, are in the [deployment guide](documentation/deployment_guide.md).
+
+## Project Files
+
+- `eda.ipynb`: explores the data
+- `main.py`: runs everything in order, from loading the data to testing the final model
+- `src/`: the functions used by `main.py`
+- `diabetes_model.joblib`: the trained final model
+- `documentation/`: the [API documentation](documentation/api.md), [model explanation](documentation/model_explanation.md) and [deployment guide](documentation/deployment_guide.md)
+
+The scores are saved in these files:
+
+- `model_comparison.csv`: the models before tuning
+- `overfitting_check.csv`: training vs validation scores, before and after tuning
+- `tuned_model_comparison.csv`: the models after tuning
+- `cutoff_comparison.csv`: patients caught, missed and falsely flagged at different cutoffs
+- `final_test_results.csv`: the final model on the test set
+
 # Literature Review: Binary Classification for Diabetes Prediction
 
 ## 1. Introduction
@@ -105,7 +138,7 @@ The full analysis is in `eda.ipynb`. The main findings are:
 - Categorical features: family history makes sense (24.5% diabetes rate with family history vs 8.7% without). Physical activity doesn't show any clear trend.
 - Correlation: we used Pearson correlation since the pairplot shows linear relationships. Fasting glucose has the strongest link to diagnosis (-0.54). No pair of features goes above 0.8, so there is no multicollinearity.
 
-Since family history behaves normally but the numeric features are all reversed, the dataset is most likely synthetic rather than just mislabelled. Any model trained on it will learn these reversed patterns, so the results only describe this dataset and not real world diabetes. This could be flagged to the mentor.
+
 
 
 
@@ -117,7 +150,7 @@ The dummy model does not look at the features at all, it just predicts negative 
 
 Logistic regression is our real baseline, and it learns from the 8 features. Its accuracy is only slightly higher at 87.9%, but its recall is 0.917, so it catches 110 of the 120 diabetic patients and misses 10. The cost is 87 false alarms, while the dummy has none since it never flags anyone.
 
-The two models look similar on accuracy but are very different on recall, which shows why accuracy is misleading for our data. The next models need to beat logistic regression, with a recall of 0.917 and an F1 of 0.703, mainly by reducing the false alarms. The test set has not been used yet, we are saving it for the final evaluation.
+The two models look similar on accuracy but are very different on recall, which shows why accuracy is misleading for our data. The next models need to beat logistic regression, with a recall of 0.917 and an F1 of 0.703, mainly by reducing the false alarms. The test set is not used here, we kept it for the final evaluation.
 
 
 ## Model Comparison
@@ -126,7 +159,33 @@ We compared logistic regression with two models that work differently, using the
 
 Logistic regression has the best recall at 0.917. It misses 10 out of 120 diabetic patients but gives 87 false alarms. Random forest has the best F1 at 0.745 with only 45 false alarms, but it misses 22 patients. KNN has the fewest false alarms at 30, but it misses 48 patients, so it is the weakest choice for us.
 
-We chose logistic regression, since missing a patient is worse than a false alarm. It is also easier to explain to doctors. The models have not been tuned yet, so this could change. The full scores are in `model_comparison.csv`.
+At this point logistic regression was our first choice, since missing a patient is worse than a false alarm. It is also easier to explain to doctors. These scores are before tuning, and are in `model_comparison.csv`.
+
+## Model Tuning
+
+We tuned all three models with grid search and 5-fold cross validation on the training data. We used the F2 score to pick the best settings, because it counts recall as more important than precision.
+
+- Logistic regression did not change, the default setting was already the best. It still misses 10 patients with 87 false alarms, and it barely overfits.
+- Random forest improved the most. It was overfitting, so limiting how much the trees can grow helped. It now misses 14 patients instead of 22, but its false alarms went up from 45 to 73.
+- KNN improved slightly, but it still misses 44 patients.
+
+We then tested the tuned models again on new folds, to check that the scores were not just lucky. Logistic regression and random forest were almost tied, with an F2 of 0.808 and 0.803. We chose logistic regression because it is simpler, easier to explain and misses fewer patients.
+
+## Final Results
+
+We used the test set once, on the final model. It has 200 patients and 30 of them are diabetic.
+
+- Recall is 0.867, it caught 26 of the 30 diabetic patients.
+- Precision is 0.591, it gave 18 false alarms.
+- F1 is 0.703, F2 is 0.793 and ROC-AUC is 0.971.
+
+These are close to the cross validation scores, so the model also works on patients it has not seen from this dataset. Glucose affects the predictions the most, and it follows the reversed pattern we found in the EDA. The [model explanation](documentation/model_explanation.md) covers this in more detail.
+
+## Changes from the Plan
+
+- We used class weights instead of SMOTE. They make mistakes on diabetic patients count more, without creating any fake patients. We did not test SMOTE, so we cannot say which is better.
+- We skipped the decision tree, since random forest is already made up of many decision trees.
+- We added F2 for tuning, because F1 treats recall and precision as equally important.
 
 ## References
 
